@@ -49,11 +49,13 @@ jobs:
       - uses: actions/checkout@v4
 
       # The Pages site has to exist before configure-pages can use it.
-      # Create it on the fly; harmless once it already exists.
+      # The built-in GITHUB_TOKEN usually cannot create it (that needs repo
+      # admin rights), so this step only succeeds if a PAT with admin scope
+      # is stored as the PAGES_TOKEN secret. Either way it is harmless.
       - name: Ensure the Pages site exists
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           curl -sS -X POST \

@@ -5,7 +5,17 @@ browser — no account, no ads, no forced tutorial. Play one puzzle after
 another forever, ask for help as often as you like, and learn techniques only
 if you want to.
 
-**Live:** https://asylviaofmine.github.io/SUDOKU_web/
+**Play now:** https://sudoku-web-46156.app.workbuddy.host/?sharecode=37WYMVIXBX
+
+**Source:** https://github.com/ASylviaofmine/SUDOKU_web
+
+### Enabling GitHub Pages (one click)
+
+The Pages site must be created once with repo-admin rights, which a CI
+workflow's own token cannot do. In the repo go to
+**Settings → Pages → Build and deployment → Source → GitHub Actions → Save**.
+The `Deploy to GitHub Pages` workflow then publishes every push to
+`https://asylviaofmine.github.io/SUDOKU_web/`.
 
 ---
 
