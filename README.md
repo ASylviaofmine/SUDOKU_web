@@ -25,11 +25,11 @@ The `Deploy to GitHub Pages` workflow then publishes every push to
 |---|---|
 | **Four difficulty tiers** | 简单 Easy · 中等 Intermediate · 困难 Hard · 恶魔 Devil — each calibrated by the *technique tier* the puzzle actually requires, not by a guess |
 | **Endless play** | Finish one, hit 下一题 / Next, get a fresh puzzle instantly. No level cap. |
-| **Right-or-wrong feedback** | 检查 / Check tells you exactly which cells are wrong and how many are missing |
-| **Unlimited hints** | 💡 explains *why* a cell must hold a digit, in your language. No limit, no penalty. |
+| **Right-or-wrong feedback** | 检查 / Check grades the sheet: it marks the cells that are wrong and says how many are still blank. Nothing is flagged while you type — the game stays quiet until you ask. |
+| **Unlimited hints** | 💡 explains *why* a cell must hold a digit, in your language. Only ever on request, never pushed on you. No limit, no penalty. |
 | **Two languages** | 中文 / English, auto-detected, one tap to switch, remembered |
 | **Device-agnostic** | Phone, tablet, desktop. Touch, mouse and keyboard all work. |
-| **Optional learning** | A technique guide and focused drills — strictly optional, never blocks gameplay |
+| **Optional learning** | A technique guide and focused drills — strictly optional, never blocks gameplay, never announced |
 | **Daily puzzle** | The same puzzle for everyone on a given date, generated from a deterministic seed |
 | **Progress kept** | Stats, streak, best times and your in-progress board survive a refresh |
 

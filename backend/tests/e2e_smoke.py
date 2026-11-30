@@ -84,7 +84,7 @@ def run() -> int:
         )
         check("digit entered", filled == target["answer"], f"got {filled}")
 
-        print("\n[3] Wrong answer is detected")
+        print("\n[3] No live marking; errors only appear after Check")
         page.locator("#board .cell[data-index='0']").click()
         page.wait_for_timeout(120)
         wrong_target = page.evaluate(
@@ -104,13 +104,20 @@ def run() -> int:
             page.wait_for_timeout(120)
             page.keyboard.press(str(wrong_target["wrong"]))
             page.wait_for_timeout(250)
-            has_error = page.evaluate(
-                f"""() => {{
-                    const st = JSON.parse(localStorage.getItem('sudoku.state.v1'));
-                    return st.mistakes > 0;
-                }}"""
+            marked_before = page.evaluate(
+                f"""() => document.querySelectorAll('#board .cell.error').length"""
             )
-            check("mistake counted", has_error)
+            check(
+                "wrong digit is NOT flagged while typing",
+                marked_before == 0,
+                f"marked={marked_before}",
+            )
+            page.locator("#btn-check").click()
+            page.wait_for_timeout(350)
+            marked_after = page.evaluate(
+                f"""() => document.querySelectorAll('#board .cell.error').length"""
+            )
+            check("wrong digit flagged after Check", marked_after >= 1, f"marked={marked_after}")
         else:
             print("  SKIP  no empty cell available for the wrong-answer check")
 
@@ -248,7 +255,35 @@ def run() -> int:
             check("stats incremented", int(solved_count) >= 1, f"solved={solved_count}")
         print(f"       (filled {filled_count} cells via UI)")
 
-        print("\n[13] No console errors")
+        print("\n[13] Restoring a finished board shows the win dialog")
+        page.evaluate(
+            """() => {
+                const st = JSON.parse(localStorage.getItem('sudoku.state.v1'));
+                st.values = st.solution.slice();
+                localStorage.setItem('sudoku.state.v1', JSON.stringify(st));
+            }"""
+        )
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(900)
+        check("win dialog after restore", page.locator("#modal-result").is_visible())
+
+        print("\n[14] Next on an unfinished sheet just gives a new sheet")
+        page.locator("#modal-result").is_visible()
+        page.evaluate(
+            """() => {
+                const el = document.getElementById('modal-result');
+                if (el) el.hidden = true;
+            }"""
+        )
+        page.locator("#btn-next").click()
+        page.wait_for_timeout(900)
+        check(
+            "no nag on unfinished sheet",
+            not page.locator("#modal-result").is_visible()
+            and not page.locator("#toast").is_visible(),
+        )
+
+        print("\n[15] No console errors")
         real_errors = [e for e in errors if "favicon" not in e.lower()]
         check("no JS errors", len(real_errors) == 0, f"errors={real_errors[:3]}")
 

@@ -3,7 +3,7 @@
  *
  * Responsibilities:
  *  - render the 9x9 board and the number pad
- *  - manage game state (values, pencil notes, undo, mistakes, timer)
+ *  - manage game state (values, pencil notes, undo, timer)
  *  - Check / Next / Hint, with unlimited hints
  *  - bilingual UI (zh/en) and dark/light theme
  *  - optional learning pages and technique drills
@@ -33,7 +33,6 @@
     selected: -1,
     difficulty: 'easy',
     notesMode: false,
-    mistakes: 0,
     startedAt: 0,
     elapsed: 0,
     timerId: null,
@@ -44,11 +43,12 @@
     drillTier: null,     // when set, only that technique is expected
     history: [],
     wrongCells: [],
-    hintCells: []
+    hintCells: [],
+    checked: false
   };
 
   const settings = {
-    autoCheck: true,
+    autoCheck: false,
     highlight: true,
     notesMode: false,
     timer: true
@@ -87,7 +87,6 @@
         values: state.values,
         notes: state.notes.map(function (s) { return Array.from(s); }),
         difficulty: state.difficulty,
-        mistakes: state.mistakes,
         elapsed: state.elapsed,
         seed: state.seed,
         tier: state.tier,
@@ -198,8 +197,6 @@
     }
 
     $('btn-notes').classList.toggle('active', state.notesMode);
-    $('mistakes').hidden = state.mistakes === 0;
-    $('mistakes').textContent = state.mistakes > 0 ? '✕ ' + state.mistakes : '';
   }
 
   function isPeer(a, b) {
@@ -246,7 +243,7 @@
     state.notes = [];
     for (let i = 0; i < 81; i++) state.notes.push(new Set());
     state.selected = -1;
-    state.mistakes = 0;
+    state.checked = false;
     state.wrongCells = [];
     state.hintCells = [];
     state.history = [];
@@ -323,10 +320,7 @@
 
   function inputDigit(d) {
     if (state.finished) return;
-    if (state.selected < 0) {
-      toast(I18n.t('game.selectFirst') || '先选一个格子');
-      return;
-    }
+    if (state.selected < 0) return;
     const i = state.selected;
     if (state.givens[i]) return;
 
@@ -363,34 +357,16 @@
     state.notes[i].clear();
     trimHistory();
 
-    // conflict / correctness feedback
-    if (settings.autoCheck) {
-      const conflict = hasConflict(i);
-      if (conflict) {
-        state.mistakes++;
-        markWrong(i);
-      } else {
-        removeWrong(i);
-      }
+    // Mark the cell only if the player asked to be told (live check on, or
+    // an explicit check has already been run). Otherwise stay quiet.
+    if (settings.autoCheck || state.checked) {
+      if (state.values[i] && state.values[i] !== state.solution[i]) markWrong(i);
+      else removeWrong(i);
     }
 
     renderBoard();
     checkComplete();
     saveGame();
-  }
-
-  function hasConflict(i) {
-    const v = state.values[i];
-    if (!v) return false;
-    const r = Math.floor(i / 9), c = i % 9;
-    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
-    for (let k = 0; k < 9; k++) {
-      if (k !== c && state.values[r * 9 + k] === v) return true;
-      if (k !== r && state.values[k * 9 + c] === v) return true;
-      const bIdx = (br + Math.floor(k / 3)) * 9 + bc + (k % 3);
-      if (bIdx !== i && state.values[bIdx] === v) return true;
-    }
-    return false;
   }
 
   function markWrong(i) {
@@ -441,7 +417,6 @@
   function toggleNotes() {
     state.notesMode = !state.notesMode;
     renderBoard();
-    toast(I18n.t(state.notesMode ? 'game.notesOn' : 'game.notesOff'));
   }
 
   /* =================================================================== *
@@ -450,17 +425,16 @@
   function doCheck() {
     const result = E.checkGrid(state.values, state.solution);
     state.wrongCells = result.wrong.slice();
+    state.checked = true;
 
     if (result.complete) {
       finishGame();
       return;
     }
-    if (result.missing > 0 && result.wrong.length === 0 && result.conflicts.length === 0) {
-      toast(I18n.t('game.allCorrect') + ' · ' + result.missing + ' left');
-    } else if (result.wrong.length > 0) {
+    if (result.wrong.length > 0) {
       toast(I18n.t('game.wrong') + ': ' + result.wrong.length);
     } else {
-      toast(I18n.t('game.incomplete'));
+      toast(I18n.t('game.allCorrect') + ' · ' + result.missing);
     }
     renderBoard();
   }
@@ -565,14 +539,12 @@
     clearSavedGame();
     updateStats();
 
-    $('result-emoji').textContent = state.mistakes === 0 ? '🏆' : '🎉';
+    $('result-emoji').textContent = '🎉';
     $('result-title').textContent = I18n.t('result.win');
     let sub = I18n.t('diff.' + state.difficulty) + ' · ' + I18n.t('tier.' + state.tier);
     if (isRecord) sub += ' · ' + I18n.t('result.newRecord');
-    if (state.mistakes === 0) sub += ' · ' + I18n.t('result.perfect');
     $('result-sub').textContent = sub;
     $('result-time').textContent = formatTime(state.elapsed);
-    $('result-mistakes').textContent = String(state.mistakes);
     $('result-tier').textContent = String(state.tier);
     $('modal-result').hidden = false;
   }
@@ -816,6 +788,11 @@
   function nextPuzzle() {
     $('modal-result').hidden = true;
     closePages();
+    // If the sheet is filled in, grade it first — that is the answer.
+    if (!state.finished && E.checkGrid(state.values, state.solution).complete) {
+      finishGame();
+      return;
+    }
     newGame(state.difficulty, { drillTier: state.drillTier });
   }
 
@@ -835,12 +812,12 @@
       state.notes = (data.notes || []).map(function (a) { return new Set(a || []); });
       while (state.notes.length < 81) state.notes.push(new Set());
       state.difficulty = data.difficulty || 'easy';
-      state.mistakes = data.mistakes || 0;
       state.elapsed = data.elapsed || 0;
       state.seed = data.seed;
       state.tier = data.tier || 1;
       state.drillTier = data.drillTier || null;
       state.selected = -1;
+      state.checked = false;
       state.wrongCells = [];
       state.hintCells = [];
       state.history = [];
@@ -854,9 +831,6 @@
       // A restored board may already be complete (e.g. the player solved it
       // and the page reloaded before the dialog was dismissed).
       if (E.checkGrid(state.values, state.solution).complete) {
-        state.finished = true;
-        state.running = false;
-        stopTimer();
         finishGame();
       }
       return true;
