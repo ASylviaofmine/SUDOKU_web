@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>数独 · Sudoku</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>">
+</head>
+<body>
+
+<!-- ============ 顶栏 ============ -->
+<header class="topbar">
+  <button class="icon-btn" id="btn-menu" aria-label="Menu">☰</button>
+  <div class="brand">
+    <span class="brand-zh">数独</span>
+    <span class="brand-en">Sudoku</span>
+  </div>
+  <div class="topbar-right">
+    <button class="lang-btn" id="btn-lang" aria-label="Language">EN</button>
+    <button class="icon-btn" id="btn-theme" aria-label="Theme">◐</button>
+  </div>
+</header>
+
+<!-- ============ 侧边菜单 ============ -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2 data-i18n="menu.title">菜单</h2>
+    <button class="icon-btn" id="btn-close-drawer" aria-label="Close">✕</button>
+  </div>
+
+  <section class="drawer-section">
+    <h3 data-i18n="menu.difficulty">难度</h3>
+    <div class="difficulty-list" id="difficulty-list">
+      <button class="diff-btn" data-difficulty="easy">
+        <span class="diff-name">简单</span>
+        <span class="diff-meta">Easy</span>
+        <span class="diff-tier" data-i18n="tier.1">唯一候选数</span>
+      </button>
+      <button class="diff-btn" data-difficulty="intermediate">
+        <span class="diff-name">中等</span>
+        <span class="diff-meta">Intermediate</span>
+        <span class="diff-tier" data-i18n="tier.2">隐性唯一数</span>
+      </button>
+      <button class="diff-btn" data-difficulty="hard">
+        <span class="diff-name">困难</span>
+        <span class="diff-meta">Hard</span>
+        <span class="diff-tier" data-i18n="tier.4">数对摒除</span>
+      </button>
+      <button class="diff-btn" data-difficulty="devil">
+        <span class="diff-name">恶魔</span>
+        <span class="diff-meta">Devil</span>
+        <span class="diff-tier" data-i18n="tier.6">需要试错</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="drawer-section">
+    <h3 data-i18n="menu.settings">设置</h3>
+    <label class="switch-row">
+      <span data-i18n="settings.autoCheck">填错自动标红</span>
+      <input type="checkbox" id="opt-autoCheck" checked>
+    </label>
+    <label class="switch-row">
+      <span data-i18n="settings.highlight">高亮相同数字</span>
+      <input type="checkbox" id="opt-highlight" checked>
+    </label>
+    <label class="switch-row">
+      <span data-i18n="settings.notesMode">默认铅笔模式</span>
+      <input type="checkbox" id="opt-notesMode">
+    </label>
+    <label class="switch-row">
+      <span data-i18n="settings.timer">显示计时</span>
+      <input type="checkbox" id="opt-timer" checked>
+    </label>
+  </section>
+
+  <section class="drawer-section">
+    <h3 data-i18n="menu.learn">学习</h3>
+    <button class="menu-link" id="btn-learn">
+      <span>📚</span>
+      <span data-i18n="learn.title">技巧教程</span>
+      <span class="chev">›</span>
+    </button>
+    <button class="menu-link" id="btn-drill">
+      <span>🎯</span>
+      <span data-i18n="learn.drill">专项训练</span>
+      <span class="chev">›</span>
+    </button>
+    <button class="menu-link" id="btn-daily">
+      <span>📅</span>
+      <span data-i18n="menu.daily">每日一题</span>
+      <span class="chev">›</span>
+    </button>
+  </section>
+
+  <section class="drawer-section stats" id="stats-section">
+    <h3 data-i18n="menu.stats">统计</h3>
+    <div class="stat-grid">
+      <div class="stat"><b id="stat-solved">0</b><span data-i18n="stats.solved">已通关</span></div>
+      <div class="stat"><b id="stat-streak">0</b><span data-i18n="stats.streak">连续</span></div>
+      <div class="stat"><b id="stat-best">--</b><span data-i18n="stats.best">最快</span></div>
+      <div class="stat"><b id="stat-total">0</b><span data-i18n="stats.total">总题数</span></div>
+    </div>
+    <button class="btn-ghost btn-block" id="btn-reset-stats" data-i18n="stats.reset">清除记录</button>
+  </section>
+</aside>
+
+<!-- ============ 游戏主区 ============ -->
+<main class="game" id="game">
+  <div class="game-status">
+    <div class="status-left">
+      <span class="pill" id="pill-difficulty">简单</span>
+      <span class="pill pill-ghost" id="pill-tier">tier 1</span>
+    </div>
+    <div class="status-right">
+      <span class="timer" id="timer" hidden>00:00</span>
+      <span class="mistakes" id="mistakes" hidden></span>
+    </div>
+  </div>
+
+  <!-- 棋盘 -->
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
+  </div>
+
+  <!-- 数字键盘 -->
+  <div class="pad" id="pad">
+    <div class="pad-numbers" id="pad-numbers"></div>
+    <div class="pad-actions">
+      <button class="pad-btn pad-action" id="btn-notes">
+        <span class="pad-icon">✏️</span><span class="pad-label" data-i18n="game.notes">笔记</span>
+      </button>
+      <button class="pad-btn pad-action" id="btn-erase">
+        <span class="pad-icon">⌫</span><span class="pad-label" data-i18n="game.erase">擦除</span>
+      </button>
+      <button class="pad-btn pad-action" id="btn-undo">
+        <span class="pad-icon">↩️</span><span class="pad-label" data-i18n="game.undo">撤销</span>
+      </button>
+      <button class="pad-btn pad-action pad-hint" id="btn-hint">
+        <span class="pad-icon">💡</span><span class="pad-label" data-i18n="game.hint">提示</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 主操作 -->
+  <div class="main-actions">
+    <button class="btn-secondary" id="btn-check">
+      <span data-i18n="game.check">检查</span>
+    </button>
+    <button class="btn-primary" id="btn-next">
+      <span data-i18n="game.next">下一题</span>
+    </button>
+  </div>
+</main>
+
+<!-- ============ 结果弹窗 ============ -->
+<div class="modal" id="modal-result" hidden>
+  <div class="modal-card">
+    <div class="modal-emoji" id="result-emoji">🎉</div>
+    <h2 id="result-title" data-i18n="result.win">完成！</h2>
+    <p id="result-sub"></p>
+    <div class="modal-stats">
+      <div class="stat"><b id="result-time">00:00</b><span data-i18n="stats.time">用时</span></div>
+      <div class="stat"><b id="result-mistakes">0</b><span data-i18n="stats.mistakes">错误</span></div>
+      <div class="stat"><b id="result-tier">1</b><span data-i18n="stats.tier">技巧</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-result-close" data-i18n="result.stay">留下看看</button>
+      <button class="btn-primary" id="btn-result-next" data-i18n="game.next">下一题</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 提示说明弹窗 ============ -->
+<div class="modal" id="modal-hint" hidden>
+  <div class="modal-card modal-hint-card">
+    <h2 id="hint-title">💡 提示</h2>
+    <p id="hint-text"></p>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-hint-close" data-i18n="common.close">关闭</button>
+      <button class="btn-primary" id="btn-hint-apply" data-i18n="hint.apply">填入答案</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 学习页 ============ -->
+<div class="page" id="page-learn" hidden>
+  <div class="page-head">
+    <button class="icon-btn" id="btn-learn-back" aria-label="Back">←</button>
+    <h2 data-i18n="learn.title">技巧教程</h2>
+  </div>
+  <div class="page-body" id="learn-body"></div>
+</div>
+
+<!-- ============ 训练页 ============ -->
+<div class="page" id="page-drill" hidden>
+  <div class="page-head">
+    <button class="icon-btn" id="btn-drill-back" aria-label="Back">←</button>
+    <h2 data-i18n="learn.drill">专项训练</h2>
+  </div>
+  <div class="page-body">
+    <p class="page-intro" data-i18n="learn.drillIntro">选择一种技巧，练习只会用到它的题目。</p>
+    <div class="drill-list" id="drill-list"></div>
+  </div>
+</div>
+
+<!-- ============ 每日一题 ============ -->
+<div class="page" id="page-daily" hidden>
+  <div class="page-head">
+    <button class="icon-btn" id="btn-daily-back" aria-label="Back">←</button>
+    <h2 data-i18n="menu.daily">每日一题</h2>
+  </div>
+  <div class="page-body">
+    <div class="daily-card">
+      <div class="daily-date" id="daily-date"></div>
+      <p class="page-intro" data-i18n="learn.dailyIntro">全世界同一道题，用种子确定性生成。</p>
+      <div class="daily-diff" id="daily-diff"></div>
+      <button class="btn-primary btn-block" id="btn-daily-start" data-i18n="game.startDaily">开始</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/engine.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
